@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mantenimiento" />
+  <meta name="description" content="Sistema de mantenimiento para Módulos IR y Jigs Power Cord" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <title>Mantenimiento de Equipos</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    body{background:#0f1117;color:#e8eaf0;font-family:-apple-system,'Inter','Segoe UI',system-ui,sans-serif;font-size:14px;min-height:100vh;overscroll-behavior:none}
+    #app{min-height:100vh}
+
+    .topbar{background:#1a1d27;border-bottom:2px solid rgba(0,212,255,.15);padding:14px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+    .topbar-accent{width:6px;height:34px;background:linear-gradient(180deg,#00d4ff,#0070ff);border-radius:3px;flex-shrink:0}
+    .topbar-title{font-size:16px;font-weight:700;letter-spacing:.04em}
+    .topbar-sub{font-size:10px;color:#6b7280;letter-spacing:.1em;text-transform:uppercase;margin-top:2px}
+    .back-btn{margin-left:auto;background:none;border:1px solid #2d3148;color:#9ca3af;padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-family:inherit}
+
+    .nav-bar{display:flex;gap:6px;padding:12px 16px 0;max-width:700px;margin:0 auto;border-bottom:1px solid rgba(45,49,72,.5)}
+    .nav-tab{padding:9px 18px;border-radius:8px 8px 0 0;border:none;background:none;color:#6b7280;cursor:pointer;font-weight:400;font-size:13px;font-family:inherit;transition:color .15s}
+    .nav-tab.active{background:linear-gradient(135deg,#0070ff,#00d4ff);color:#fff;font-weight:700}
+
+    .page{padding:20px 16px 40px;max-width:700px;margin:0 auto}
+    .section-label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#00d4ff;margin:24px 0 12px}
+    .section-label:first-child{margin-top:8px}
+
+    .equip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+    .equip-card{background:#1a1d27;border:1px solid #2d3148;border-radius:10px;padding:14px 12px;cursor:pointer;transition:border-color .15s,box-shadow .15s;display:flex;flex-direction:column;gap:5px;user-select:none}
+    .equip-card:active{transform:scale(.97)}
+    .equip-card:hover{border-color:rgba(0,212,255,.4);box-shadow:0 0 0 1px rgba(0,212,255,.1)}
+    .equip-id{font-size:13px;font-weight:700;color:#00d4ff;letter-spacing:.04em}
+    .equip-type{font-size:11px;color:#6b7280}
+    .equip-badge{font-size:10px;font-weight:600;background:rgba(0,112,255,.15);color:#60a5fa;padding:2px 8px;border-radius:99px;align-self:flex-start;margin-top:3px}
+
+    .detail-header{background:#1a1d27;border:1px solid #2d3148;border-radius:12px;padding:18px;margin-bottom:20px;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+    .detail-id{font-size:26px;font-weight:800;color:#00d4ff;letter-spacing:.04em}
+    .detail-type{font-size:12px;color:#6b7280;margin-top:3px}
+    .add-btn{margin-left:auto;background:linear-gradient(135deg,#0070ff,#00d4ff);border:none;color:#fff;padding:10px 18px;border-radius:9px;cursor:pointer;font-weight:700;font-size:14px;font-family:inherit;white-space:nowrap;box-shadow:0 2px 12px rgba(0,112,255,.3)}
+    .add-btn:active{transform:scale(.97)}
+
+    .qr-wrap{text-align:center}
+    .qr-wrap canvas{border-radius:8px}
+    .qr-label{font-size:10px;color:#4b5563;margin-top:5px}
+
+    .empty-state{text-align:center;color:#4b5563;padding:44px 20px;border:1px dashed #2d3148;border-radius:10px;font-size:13px;line-height:1.7}
+    .empty-icon{font-size:32px;margin-bottom:10px}
+
+    .record{background:#1a1d27;border:1px solid #2d3148;border-radius:10px;padding:16px;margin-bottom:12px}
+    .rec-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:10px}
+    .rec-datetime{font-weight:700;font-size:14px;color:#e8eaf0}
+    .rec-id{font-size:10px;color:#4b5563;margin-top:2px}
+    .badge-prev{font-size:10px;font-weight:700;background:rgba(5,150,105,.15);color:#34d399;padding:3px 10px;border-radius:99px;white-space:nowrap}
+    .badge-corr{font-size:10px;font-weight:700;background:rgba(220,38,38,.15);color:#f87171;padding:3px 10px;border-radius:99px;white-space:nowrap}
+    .rec-desc{font-size:13px;color:#d1d5db;line-height:1.65;margin-bottom:10px}
+    .rec-next{font-size:11px;color:#9ca3af}
+    .rec-next strong{color:#60a5fa}
+    .rec-img{width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin-top:12px;cursor:pointer}
+    .rec-footer{display:flex;justify-content:flex-end;margin-top:12px}
+    .del-btn{background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.3);color:#f87171;padding:5px 14px;border-radius:7px;cursor:pointer;font-size:12px;font-family:inherit}
+    .del-btn:active{transform:scale(.96)}
+    .rec-user{font-size:10px;color:#6b7280;margin-top:4px}
+
+    .qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .qr-card{background:#1a1d27;border:1px solid #2d3148;border-radius:10px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+    .qr-card-label{font-size:12px;font-weight:700;color:#e8eaf0;text-align:center}
+    .qr-card-type{font-size:10px;color:#6b7280}
+    .print-hint{font-size:11px;color:#4b5563;text-align:center;margin:16px 0 4px}
+
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:300;padding:16px;backdrop-filter:blur(4px)}
+    .modal{background:#1a1d27;border:1px solid #2d3148;border-radius:16px;padding:24px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto}
+    .modal-title{font-size:17px;font-weight:700;margin-bottom:20px;color:#e8eaf0}
+    .form-label{font-size:10px;font-weight:700;color:#9ca3af;letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px;display:block}
+    .form-input,.form-select,.form-textarea{width:100%;background:#0f1117;border:1px solid #2d3148;border-radius:9px;color:#e8eaf0;padding:11px 13px;font-size:14px;font-family:inherit;outline:none;margin-bottom:16px;transition:border-color .15s}
+    .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:rgba(0,212,255,.5)}
+    .form-textarea{resize:vertical;min-height:90px}
+    .form-select option{background:#1a1d27}
+
+    /* Camera / file buttons */
+    .photo-row{display:flex;gap:10px;margin-bottom:16px}
+    .photo-btn{flex:1;background:#0f1117;border:1px dashed #2d3148;border-radius:9px;padding:13px 8px;text-align:center;color:#6b7280;cursor:pointer;font-size:13px;font-family:inherit;transition:border-color .15s;display:flex;flex-direction:column;align-items:center;gap:5px}
+    .photo-btn:hover{border-color:rgba(0,212,255,.4)}
+    .photo-btn span{font-size:22px}
+    .preview-img{width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-bottom:16px}
+
+    .modal-btns{display:flex;gap:10px;margin-top:6px}
+    .btn-cancel{flex:1;background:none;border:1px solid #2d3148;color:#9ca3af;padding:11px;border-radius:9px;cursor:pointer;font-size:14px;font-family:inherit}
+    .btn-save{flex:2;background:linear-gradient(135deg,#0070ff,#00d4ff);border:none;color:#fff;padding:11px;border-radius:9px;cursor:pointer;font-weight:700;font-size:14px;font-family:inherit;box-shadow:0 2px 12px rgba(0,112,255,.3)}
+    .btn-save:disabled{opacity:.5;cursor:not-allowed}
+    .btn-save:active:not(:disabled){transform:scale(.98)}
+    .btn-danger{background:rgba(220,38,38,.15);border:1px solid rgba(220,38,38,.4);color:#f87171;flex:1;padding:11px;border-radius:9px;cursor:pointer;font-size:14px;font-family:inherit}
+
+    .pin-input{width:100%;background:#0f1117;border:2px solid #2d3148;border-radius:12px;color:#00d4ff;padding:16px;font-size:32px;text-align:center;letter-spacing:.35em;outline:none;margin-bottom:16px;font-weight:700;font-family:inherit;transition:border-color .15s}
+    .pin-input:focus{border-color:rgba(0,212,255,.6)}
+    .pin-error{color:#f87171;font-size:12px;margin-bottom:14px;text-align:center}
+
+    /* Users selector */
+    .users-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+    .user-btn{background:#0f1117;border:2px solid #2d3148;border-radius:10px;padding:14px 10px;cursor:pointer;text-align:center;transition:border-color .15s,background .15s;font-family:inherit}
+    .user-btn:hover,.user-btn.selected{border-color:#00d4ff;background:rgba(0,212,255,.08)}
+    .user-icon{font-size:26px;margin-bottom:6px}
+    .user-name{font-size:13px;font-weight:600;color:#e8eaf0}
+    .user-role{font-size:10px;color:#6b7280;margin-top:2px}
+    .user-indicator{position:fixed;bottom:16px;right:16px;background:#1a1d27;border:1px solid #2d3148;border-radius:99px;padding:7px 14px;font-size:12px;color:#9ca3af;z-index:50;display:flex;align-items:center;gap:6px}
+    .user-dot{width:7px;height:7px;border-radius:50%;background:#00d4ff}
+
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#059669;color:#fff;padding:11px 22px;border-radius:99px;font-size:13px;font-weight:600;z-index:400;opacity:0;transition:opacity .3s;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+    .toast.show{opacity:1}
+    .toast.error{background:#dc2626}
+
+    /* Fullscreen image viewer */
+    .img-viewer{position:fixed;inset:0;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center;z-index:500;padding:20px}
+    .img-viewer img{max-width:100%;max-height:100%;border-radius:8px;object-fit:contain}
+    .img-viewer-close{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.1);border:none;color:#fff;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+    ::-webkit-scrollbar{width:6px}
+    ::-webkit-scrollbar-track{background:#0f1117}
+    ::-webkit-scrollbar-thumb{background:#2d3148;border-radius:3px}
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// CONFIG — 4 usuarios con sus PINs
+// ══════════════════════════════════════════════════════
+const USERS = [
+  { id: 'u1', name: 'Junior',    role: 'Técnico Principal', icon: '👷', pin: '131613' },
+  { id: 'u2', name: 'Usuario 2', role: 'Técnico',           icon: '🔧', pin: '111111' },
+  { id: 'u3', name: 'Usuario 3', role: 'Técnico',           icon: '⚙️',  pin: '222222' },
+  { id: 'u4', name: 'Supervisor',role: 'Supervisor',        icon: '📋', pin: '333333' },
+];
+
+const EQUIPMENT = [
+  ...Array.from({length:22},(_,i)=>({id:`IR-${String(i+1).padStart(2,'0')}`,type:'IR Module',label:`Módulo IR ${String(i+1).padStart(2,'0')}`})),
+  ...Array.from({length:20},(_,i)=>({id:`JIG-${String(i+1).padStart(2,'0')}`,type:'Jig Power Cord',label:`Jig Power Cord ${String(i+1).padStart(2,'0')}`}))
+];
+
+// ══════════════════════════════════════════════════════
+// STORAGE
+// ══════════════════════════════════════════════════════
+function loadHistory(id){ try{return JSON.parse(localStorage.getItem('hist:'+id)||'[]')}catch{return[]} }
+function saveHistory(id,r){ localStorage.setItem('hist:'+id,JSON.stringify(r)) }
+
+// ══════════════════════════════════════════════════════
+// QR CODE GENERATOR — Pure JS, no dependencies
+// Fixed: correct ECC-M format strings
+// ══════════════════════════════════════════════════════
+const QR=(()=>{
+  const EXP=new Uint8Array(512),LOG=new Uint8Array(256);
+  (()=>{let x=1;for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d}for(let i=255;i<512;i++)EXP[i]=EXP[i-255]})();
+  const gfMul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  const gfPoly=ec=>{let p=[1];for(let i=0;i<ec;i++){const q=[1,EXP[i]];const r=new Uint8Array(p.length+1);for(let j=0;j<p.length;j++)for(let k=0;k<q.length;k++)r[j+k]^=gfMul(p[j],q[k]);p=Array.from(r)}return p};
+  const rsEncode=(data,ec)=>{const gen=gfPoly(ec);const msg=[...data,...new Array(ec).fill(0)];for(let i=0;i<data.length;i++){const c=msg[i];if(c)for(let j=0;j<gen.length;j++)msg[i+j]^=gfMul(gen[j],c)}return msg.slice(data.length)};
+
+  // [totalCW, dataCW, ecCW, blocks]
+  const VER=[null,[26,16,10,1],[44,28,16,1],[70,44,26,1],[100,64,36,2],[134,86,48,2],[172,108,64,2],[196,124,72,4],[242,154,88,4],[292,182,110,4],[346,216,130,4]];
+  const VER_DATA=[0,16,28,44,64,86,108,124,154,182,216];
+
+  function getVersion(len){for(let v=1;v<=10;v++)if(len+3<=VER_DATA[v])return v;return 10}
+
+  function makeMatrix(size){return Array.from({length:size},()=>new Int8Array(size).fill(-1))}
+  function setRect(m,r,c,rows,cols,v){for(let i=r;i<r+rows;i++)for(let j=c;j<c+cols;j++)m[i][j]=v}
+  function setFinder(m,r,c){setRect(m,r,c,7,7,1);setRect(m,r+1,c+1,5,5,0);setRect(m,r+2,c+2,3,3,1)}
+  function setTiming(m,size){for(let i=8;i<size-8;i++)m[6][i]=m[i][6]=i%2===0?1:0}
+  function setAlignment(m,ver){
+    const pos=[[],[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+    if(ver<2)return;
+    const p=pos[ver];
+    for(const r of p)for(const c of p){if(m[r][c]!==-1)continue;setRect(m,r-2,c-2,5,5,1);setRect(m,r-1,c-1,3,3,0);m[r][c]=1}
+  }
+  function reserveFormat(m,size){
+    const f=[[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    for(const[r,c]of f){m[r][c]=0;m[size-1-r][size-1-c]=0}
+    m[size-8][8]=1
+  }
+
+  const MASK_FN=[(r,c)=>(r+c)%2===0,(r,c)=>r%2===0,(r,c)=>c%3===0,(r,c)=>(r+c)%3===0,(r,c)=>(Math.floor(r/2)+Math.floor(c/3))%2===0,(r,c)=>(r*c)%2+(r*c)%3===0,(r,c)=>((r*c)%2+(r*c)%3)%2===0,(r,c)=>((r+c)%2+(r*c)%3)%2===0];
+
+  function applyMask(matrix,maskId,size){const fn=MASK_FN[maskId];const m=matrix.map(r=>Int8Array.from(r));for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(m[r][c]!==-1&&fn(r,c))m[r][c]^=1;return m}
+
+  // *** FIX: Correct ECC-M format strings (was using ECC-L before) ***
+  const FMT_M=[0x77c4,0x72f3,0x7daa,0x789d,0x662f,0x6318,0x6c41,0x6976];
+
+  function writeFormat(m,size,maskId){
+    const fmt=FMT_M[maskId];
+    const bits=[];for(let i=0;i<=14;i++)bits.push((fmt>>i)&1);
+    const p1=[[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    const p2=[[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];
+    for(let i=0;i<15;i++){m[p1[i][0]][p1[i][1]]=bits[i];m[p2[i][0]][p2[i][1]]=bits[i]}
+  }
+
+  function placeData(matrix,data,size){
+    let bit=0,up=true;
+    for(let col=size-1;col>=1;col-=2){
+      if(col===6)col=5;
+      for(let row=0;row<size;row++){
+        const r=up?size-1-row:row;
+        for(let dx=0;dx<2;dx++){
+          const c=col-dx;
+          if(matrix[r][c]===-1){matrix[r][c]=bit<data.length*8?(data[Math.floor(bit/8)]>>(7-bit%8))&1:0;bit++}
+        }
+      }
+      up=!up
+    }
+  }
+
+  function penalty(m,size){
+    let s=0;
+    for(let r=0;r<size;r++){for(let c=0;c<size-4;c++){let run=1;while(c+run<size&&m[r][c+run]===m[r][c])run++;if(run>=5)s+=3+run-5;c+=run-1}}
+    for(let c=0;c<size;c++){for(let r=0;r<size-4;r++){let run=1;while(r+run<size&&m[r+run][c]===m[r][c])run++;if(run>=5)s+=3+run-5;r+=run-1}}
+    for(let r=0;r<size-1;r++)for(let c=0;c<size-1;c++){const v=m[r][c];if(v===m[r+1][c]&&v===m[r][c+1]&&v===m[r+1][c+1])s+=3}
+    return s
+  }
+
+  function generate(text){
+    const bytes=new TextEncoder().encode(text);
+    const version=getVersion(bytes.length);
+    const[,dataBytes,ecBytes,blocks]=VER[version];
+    const size=version*4+17;
+    const dataPerBlock=Math.floor(dataBytes/blocks);
+    const ecPerBlock=Math.floor(ecBytes/blocks);
+
+    // Build bitstream
+    const stream=[];
+    stream.push(0,1,0,0);// byte mode
+    for(let i=7;i>=0;i--)stream.push((bytes.length>>i)&1);
+    for(const b of bytes)for(let i=7;i>=0;i--)stream.push((b>>i)&1);
+    for(let i=0;i<4&&stream.length<dataBytes*8;i++)stream.push(0);
+    while(stream.length%8)stream.push(0);
+    const PAD=[0xEC,0x11];let pi=0;
+    while(stream.length<dataBytes*8){for(let i=7;i>=0;i--)stream.push((PAD[pi]>>i)&1);pi=1-pi}
+    const cw=[];for(let i=0;i<stream.length;i+=8){let b=0;for(let j=0;j<8;j++)b=(b<<1)|stream[i+j];cw.push(b)}
+
+    // RS encode blocks
+    const allBlocks=[];
+    for(let i=0;i<blocks;i++){
+      const bd=cw.slice(i*dataPerBlock,(i+1)*dataPerBlock);
+      allBlocks.push({data:bd,ec:rsEncode(bd,ecPerBlock)})
+    }
+    const final=[];
+    const maxD=Math.max(...allBlocks.map(b=>b.data.length));
+    for(let i=0;i<maxD;i++)for(const b of allBlocks)if(i<b.data.length)final.push(b.data[i]);
+    const maxE=Math.max(...allBlocks.map(b=>b.ec.length));
+    for(let i=0;i<maxE;i++)for(const b of allBlocks)if(i<b.ec.length)final.push(b.ec[i]);
+
+    // Build matrix
+    const matrix=makeMatrix(size);
+    setFinder(matrix,0,0);setFinder(matrix,0,size-7);setFinder(matrix,size-7,0);
+    for(let i=0;i<8;i++){[matrix[7][i],matrix[i][7],matrix[7][size-1-i],matrix[i][size-8],matrix[size-8][i],matrix[size-1-i][7]]=[0,0,0,0,0,0]}
+    setAlignment(matrix,version);setTiming(matrix,size);reserveFormat(matrix,size);
+    placeData(matrix,final,size);
+
+    // Best mask
+    let bestMask=0,bestP=Infinity;
+    for(let mk=0;mk<8;mk++){const masked=applyMask(matrix,mk,size);writeFormat(masked,size,mk);const p=penalty(masked,size);if(p<bestP){bestP=p;bestMask=mk}}
+    const final_m=applyMask(matrix,bestMask,size);
+    writeFormat(final_m,size,bestMask);
+    return{matrix:final_m,size}
+  }
+
+  function draw(canvas,text,opts={}){
+    const{dark='#1a1d27',light='#ffffff',scale=4,quiet=4}=opts;
+    const{matrix,size}=generate(text);
+    const total=(size+quiet*2)*scale;
+    canvas.width=canvas.height=total;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle=light;ctx.fillRect(0,0,total,total);
+    ctx.fillStyle=dark;
+    for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(matrix[r][c]===1)ctx.fillRect((c+quiet)*scale,(r+quiet)*scale,scale,scale);
+  }
+  return{draw}
+})();
+
+// ══════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════
+function showToast(msg,err=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast'+(err?' error':'')+' show';
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.classList.remove('show'),2600)
+}
+
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+let state={page:'login',tab:'equip',equip:null,currentUser:null};
+
+function navigate(ns){Object.assign(state,ns);render()}
+
+// ══════════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════════
+function render(){
+  const app=document.getElementById('app');
+  // Handle QR deep link
+  if(state.page==='list'||state.page==='login'){
+    const p=new URLSearchParams(location.search);
+    const eqId=p.get('equip');
+    if(eqId){const eq=EQUIPMENT.find(e=>e.id===eqId);if(eq){state.equip=eq;state.page='detail'}}
+  }
+  if(state.page==='login'){renderLogin(app);return}
+  if(state.page==='detail'){renderDetail(app);return}
+  renderMain(app)
+}
+
+// ══════════════════════════════════════════════════════
+// LOGIN — User selector + PIN
+// ══════════════════════════════════════════════════════
+function renderLogin(app){
+  app.innerHTML=`
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px">
+      <div style="width:100%;max-width:380px">
+        <div style="text-align:center;margin-bottom:32px">
+          <div style="font-size:40px;margin-bottom:12px">🔧</div>
+          <div style="font-size:22px;font-weight:800;color:#00d4ff">Mantenimiento</div>
+          <div style="font-size:12px;color:#6b7280;margin-top:4px;letter-spacing:.08em;text-transform:uppercase">Sistema de Equipos</div>
+        </div>
+        <div style="font-size:10px;font-weight:700;color:#9ca3af;letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px">Selecciona tu usuario</div>
+        <div class="users-grid" id="user-grid">
+          ${USERS.map(u=>`
+            <div class="user-btn" id="ubtn-${u.id}" onclick="selectUser('${u.id}')">
+              <div class="user-icon">${u.icon}</div>
+              <div class="user-name">${u.name}</div>
+              <div class="user-role">${u.role}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div id="pin-section" style="display:none;margin-top:8px">
+          <div style="font-size:10px;font-weight:700;color:#9ca3af;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px">Ingresa tu PIN</div>
+          <input class="pin-input" id="login-pin" type="password" maxlength="6" placeholder="••••••" autocomplete="off"/>
+          <div class="pin-error" id="login-err"></div>
+          <button class="btn-save" style="width:100%" onclick="doLogin()">Entrar →</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+let _selectedUserId=null;
+function selectUser(id){
+  _selectedUserId=id;
+  document.querySelectorAll('.user-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('ubtn-'+id).classList.add('selected');
+  document.getElementById('pin-section').style.display='block';
+  setTimeout(()=>document.getElementById('login-pin').focus(),100);
+  document.getElementById('login-pin').value='';
+  document.getElementById('login-err').textContent='';
+  document.getElementById('login-pin').onkeydown=e=>{if(e.key==='Enter')doLogin()};
+}
+function doLogin(){
+  const user=USERS.find(u=>u.id===_selectedUserId);
+  if(!user)return;
+  const pin=document.getElementById('login-pin').value;
+  if(pin===user.pin){state.currentUser=user;navigate({page:'list'})}
+  else{document.getElementById('login-err').textContent='PIN incorrecto';document.getElementById('login-pin').value='';document.getElementById('login-pin').focus()}
+}
+
+// ══════════════════════════════════════════════════════
+// MAIN (tabs)
+// ══════════════════════════════════════════════════════
+function renderMain(app){
+  app.innerHTML=`
+    <div class="topbar">
+      <div class="topbar-accent"></div>
+      <div>
+        <div class="topbar-title">Mantenimiento de Equipos</div>
+        <div class="topbar-sub">IR Modules · Jigs Power Cord</div>
+      </div>
+      <button class="back-btn" onclick="navigate({page:'login',currentUser:null})">Salir</button>
+    </div>
+    <div class="nav-bar">
+      <button class="nav-tab ${state.tab==='equip'?'active':''}" onclick="navigate({tab:'equip'})">📋 Equipos</button>
+      <button class="nav-tab ${state.tab==='qr'?'active':''}" onclick="navigate({tab:'qr'})">🔲 QR Codes</button>
+    </div>
+    <div id="tab-content"></div>
+    <div class="user-indicator">${state.currentUser?`<div class="user-dot"></div>${state.currentUser.icon} ${state.currentUser.name}`:''}</div>
+  `;
+  if(state.tab==='equip')renderEquipList();
+  else renderQRPage()
+}
+
+function renderEquipList(){
+  const cont=document.getElementById('tab-content');
+  const ir=EQUIPMENT.filter(e=>e.type==='IR Module').map(equipCard).join('');
+  const jig=EQUIPMENT.filter(e=>e.type==='Jig Power Cord').map(equipCard).join('');
+  cont.innerHTML=`<div class="page">
+    <div class="section-label">Módulos IR — 22 unidades</div>
+    <div class="equip-grid">${ir}</div>
+    <div class="section-label">Jigs Power Cord — 20 unidades</div>
+    <div class="equip-grid">${jig}</div>
+  </div>`
+}
+function equipCard(e){
+  const n=loadHistory(e.id).length;
+  return`<div class="equip-card" onclick="openEquip('${e.id}')">
+    <div class="equip-id">${e.id}</div>
+    <div class="equip-type">${e.type}</div>
+    <div class="equip-badge">${n} registro${n!==1?'s':''}</div>
+  </div>`
+}
+function openEquip(id){navigate({page:'detail',equip:EQUIPMENT.find(e=>e.id===id)})}
+
+function renderQRPage(){
+  const cont=document.getElementById('tab-content');
+  const base=location.href.split('?')[0];
+  const cards=(type)=>EQUIPMENT.filter(e=>e.type===type).map(e=>`
+    <div class="qr-card">
+      <canvas id="qr-${e.id}"></canvas>
+      <div class="qr-card-label">${e.id}</div>
+      <div class="qr-card-type">${e.type}</div>
+    </div>`).join('');
+  cont.innerHTML=`<div class="page">
+    <div class="print-hint">Escanea el QR con tu cámara para abrir el historial del equipo</div>
+    <div class="section-label">Módulos IR</div>
+    <div class="qr-grid">${cards('IR Module')}</div>
+    <div class="section-label">Jigs Power Cord</div>
+    <div class="qr-grid">${cards('Jig Power Cord')}</div>
+  </div>`;
+  requestAnimationFrame(()=>{
+    for(const e of EQUIPMENT){
+      const c=document.getElementById('qr-'+e.id);
+      if(c)QR.draw(c,`${base}?equip=${e.id}`,{scale:6,quiet:5})
+    }
+  })
+}
+
+// ══════════════════════════════════════════════════════
+// DETAIL
+// ══════════════════════════════════════════════════════
+function renderDetail(app){
+  const eq=state.equip;
+  const history=loadHistory(eq.id);
+  const records=history.length===0
+    ?`<div class="empty-state"><div class="empty-icon">🔧</div>Sin registros aún.<br>Agrega el primer mantenimiento.</div>`
+    :history.map(r=>`
+      <div class="record">
+        <div class="rec-header">
+          <div>
+            <div class="rec-datetime">${r.date} · ${r.time}</div>
+            <div class="rec-id">ID: #${r.id}</div>
+            ${r.userName?`<div class="rec-user">👤 ${r.userIcon||''} ${r.userName}</div>`:''}
+          </div>
+          <span class="${r.tipo==='Preventivo'?'badge-prev':'badge-corr'}">${r.tipo}</span>
+        </div>
+        <div class="rec-desc">${escHtml(r.desc)}</div>
+        ${r.nextDate?`<div class="rec-next">📅 Próximo: <strong>${fmtDate(r.nextDate)}</strong></div>`:''}
+        ${r.imgData?`<img class="rec-img" src="${r.imgData}" alt="foto" onclick="viewImg('${r.id}')" title="Toca para ampliar"/>`:''}
+        <div class="rec-footer">
+          <button class="del-btn" onclick="confirmDelete('${eq.id}',${r.id})">🗑 Eliminar</button>
+        </div>
+      </div>`).join('');
+
+  const canAdd=!!state.currentUser;
+  app.innerHTML=`
+    <div class="topbar">
+      <div class="topbar-accent"></div>
+      <div>
+        <div class="topbar-title">Historial de Mantenimiento</div>
+        <div class="topbar-sub">${eq.label}</div>
+      </div>
+      <button class="back-btn" onclick="navigate({page:state.currentUser?'list':'login',equip:null})">← Volver</button>
+    </div>
+    <div class="page">
+      <div class="detail-header">
+        <div>
+          <div class="detail-id">${eq.id}</div>
+          <div class="detail-type">${eq.type}</div>
+          <div class="equip-badge" style="margin-top:8px">${history.length} registro${history.length!==1?'s':''}</div>
+        </div>
+        <div class="qr-wrap">
+          <canvas id="detail-qr"></canvas>
+          <div class="qr-label">QR de acceso</div>
+        </div>
+        ${canAdd?`<button class="add-btn" onclick="showAddModal()">+ Agregar</button>`:''}
+      </div>
+      ${records}
+    </div>
+    ${state.currentUser?`<div class="user-indicator"><div class="user-dot"></div>${state.currentUser.icon} ${state.currentUser.name}</div>`:''}
+  `;
+  // Store history for image lookup
+  window._currentHistory=history;
+  requestAnimationFrame(()=>{
+    const c=document.getElementById('detail-qr');
+    if(c)QR.draw(c,`${location.href.split('?')[0]}?equip=${eq.id}`,{scale:6,quiet:5})
+  })
+}
+
+// ══════════════════════════════════════════════════════
+// IMAGE VIEWER
+// ══════════════════════════════════════════════════════
+function viewImg(recordId){
+  const r=window._currentHistory.find(x=>x.id==recordId);
+  if(!r||!r.imgData)return;
+  const v=document.createElement('div');
+  v.className='img-viewer';
+  v.innerHTML=`<button class="img-viewer-close" onclick="this.parentElement.remove()">✕</button><img src="${r.imgData}" />`;
+  v.onclick=e=>{if(e.target===v)v.remove()};
+  document.body.appendChild(v)
+}
+
+// ══════════════════════════════════════════════════════
+// DELETE RECORD
+// ══════════════════════════════════════════════════════
+function confirmDelete(equipId,recordId){
+  const ov=document.createElement('div');
+  ov.className='overlay';ov.id='del-overlay';
+  ov.innerHTML=`<div class="modal">
+    <div class="modal-title">🗑 Eliminar registro</div>
+    <p style="color:#9ca3af;font-size:14px;margin-bottom:20px;line-height:1.6">¿Estás seguro de que quieres eliminar este registro de mantenimiento? Esta acción no se puede deshacer.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="document.getElementById('del-overlay').remove()">Cancelar</button>
+      <button class="btn-danger" onclick="doDelete('${equipId}',${recordId})">Sí, eliminar</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov)
+}
+function doDelete(equipId,recordId){
+  const hist=loadHistory(equipId).filter(r=>r.id!=recordId);
+  saveHistory(equipId,hist);
+  document.getElementById('del-overlay').remove();
+  showToast('Registro eliminado');
+  renderDetail(document.getElementById('app'))
+}
+
+// ══════════════════════════════════════════════════════
+// ADD MAINTENANCE MODAL
+// ══════════════════════════════════════════════════════
+let _imgData=null;
+
+function showAddModal(){
+  _imgData=null;
+  const ov=document.createElement('div');
+  ov.className='overlay';ov.id='add-overlay';
+  ov.innerHTML=`<div class="modal">
+    <div class="modal-title">➕ Nuevo Mantenimiento — ${state.equip.id}</div>
+
+    <label class="form-label">Tipo de mantenimiento</label>
+    <select class="form-select" id="add-tipo">
+      <option value="Preventivo">Preventivo</option>
+      <option value="Correctivo">Correctivo</option>
+    </select>
+
+    <label class="form-label">Descripción del trabajo realizado</label>
+    <textarea class="form-textarea" id="add-desc" placeholder="Describe el mantenimiento realizado..."></textarea>
+
+    <label class="form-label">Próxima fecha de mantenimiento</label>
+    <input type="date" class="form-input" id="add-next"/>
+
+    <label class="form-label">Fotografía</label>
+    <div class="photo-row">
+      <button class="photo-btn" onclick="openCamera()">
+        <span>📷</span>Tomar foto
+      </button>
+      <label class="photo-btn">
+        <span>🖼️</span>Elegir archivo
+        <input type="file" accept="image/*" style="display:none" id="file-input" onchange="handleFile(this)"/>
+      </label>
+    </div>
+    <div id="img-preview"></div>
+
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeAddModal()">Cancelar</button>
+      <button class="btn-save" id="save-btn" onclick="saveRecord()">Guardar registro</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  setTimeout(()=>document.getElementById('add-desc').focus(),100)
+}
+
+function openCamera(){
+  // Create hidden file input with capture=environment to open camera directly
+  const input=document.createElement('input');
+  input.type='file';
+  input.accept='image/*';
+  input.capture='environment'; // rear camera
+  input.onchange=()=>handleFile(input);
+  input.click()
+}
+
+function handleFile(input){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    _imgData=ev.target.result;
+    document.getElementById('img-preview').innerHTML=`<img class="preview-img" src="${_imgData}" alt="preview"/>`;
+  };
+  reader.readAsDataURL(file)
+}
+
+function closeAddModal(){document.getElementById('add-overlay')?.remove();_imgData=null}
+
+function saveRecord(){
+  const desc=document.getElementById('add-desc').value.trim();
+  if(!desc){document.getElementById('add-desc').focus();return}
+  const btn=document.getElementById('save-btn');
+  btn.disabled=true;btn.textContent='Guardando...';
+  const now=new Date();
+  const record={
+    id:Date.now(),
+    tipo:document.getElementById('add-tipo').value,
+    desc,
+    nextDate:document.getElementById('add-next').value,
+    imgData:_imgData,
+    date:now.toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'}),
+    time:now.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}),
+    userName:state.currentUser?.name||'',
+    userIcon:state.currentUser?.icon||'',
+  };
+  saveHistory(state.equip.id,[record,...loadHistory(state.equip.id)]);
+  closeAddModal();
+  showToast('✅ Registro guardado');
+  renderDetail(document.getElementById('app'))
+}
+
+// ══════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}
+function fmtDate(d){return new Date(d+'T12:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'})}
+
+// Service Worker
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+// Boot
+render();
+</script>
+</body>
+</html>
